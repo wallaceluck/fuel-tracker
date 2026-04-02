@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>油耗记录</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d14; --s1:#13131f; --s2:#1a1a2e; --s3:#22223a;
+  --bd:rgba(255,255,255,0.07); --bda:rgba(99,102,241,0.45);
+  --t:#f0f0f8; --td:#9999bb; --tm:#555570;
+  --ac:#6366f1; --acg:rgba(99,102,241,.22); --ac2:#22d3ee;
+  --ok:#10b981; --warn:#f59e0b; --err:#ef4444;
+  --mono:'JetBrains Mono',monospace; --sans:'Outfit',sans-serif;
+  --r:12px; --rl:20px;
+  --sat: env(safe-area-inset-top,0px);
+  --sab: env(safe-area-inset-bottom,0px);
+  --sal: env(safe-area-inset-left,0px);
+  --sar: env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html, body {height:100%;min-height:100%;min-height:-webkit-fill-available;min-height:100dvh;}
+html{font-size:16px;}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--t);
+  height:-webkit-fill-available;
+  min-height:100vh;min-height:calc(100vh + var(--sab));overflow-x:hidden;
+  padding:calc(14px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal));
+  word-break:break-word;
+}
+input,select,button{font-family:var(--sans);-webkit-appearance:none;appearance:none;}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 8%,rgba(99,102,241,.08) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 85% 85%,rgba(34,211,238,.06) 0%,transparent 55%);
+}
+.app{position:relative;z-index:1;width:100%;max-width:520px;margin:0 auto;padding:0 10px;}
+html, body, .app, .page {min-width:0; width:100%; max-width:100%;}
+@media (max-width: 420px) {
+  .grid2 {grid-template-columns:1fr;}
+  .frow {grid-template-columns:1fr;}
+  .month-table th, .month-table td {font-size:10px;}
+  .chart-box, .scard, .rcard, .pcard {padding:12px;}
+}
+.header{
+  padding:calc(12px + var(--sat)) 16px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,13,20,.9);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--bd);
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,var(--ac),var(--ac2));
+  display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;
+}
+.logo-name{font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.logo-sub{font-size:10px;color:var(--tm);margin-top:1px;}
+.v-select{
+  background:var(--s2);border:1px solid var(--bd);color:var(--t);
+  font-size:13px;padding:7px 10px;border-radius:9px;cursor:pointer;outline:none;
+  max-width:110px;min-width:80px;
+}
+.v-select:focus{border-color:var(--ac);}
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  display:flex;
+  background:rgba(13,13,20,.95);backdrop-filter:blur(20px);
+  border-top:1px solid var(--bd);
+  padding:8px 0 calc(8px + var(--sab));
+  max-width:520px;margin:0 auto;
+}
+@media(min-width:520px){.nav{left:50%;transform:translateX(-50%);width:520px;}}
+@media(min-width:600px){ .app{max-width:800px;} }
+@media(min-width:1000px){ .app{max-width:100vw; padding:0 20px;} }
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;cursor:pointer;padding:4px 0;
+  color:var(--tm);transition:color .2s;
+  background:none;border:none;
+}
+.nav-item.active{color:var(--ac);}
+.nav-icon{font-size:20px;line-height:1;}
+.nav-label{font-size:10px;font-weight:500;letter-spacing:.3px;}
+.page{display:none;padding:12px 16px 0;animation:fi .2s ease;}
+.page.active{display:block;}
+.page, .app {padding-bottom:calc(84px + var(--sab));}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px;}
+.scard{
+  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;
+  position:relative;overflow:hidden;
+}
+.scard::after{
+  content:'';position:absolute;top:0;left:0;width:100%;height:2px;
+  background:linear-gradient(90deg,var(--ac),var(--ac2));opacity:0;transition:opacity .3s;
+}
+.scard:hover::after{opacity:1;}
+.sc-label{font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;}
+.sc-val{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-.5px;}
+.sc-val.a{color:var(--ac)}.sc-val.c{color:var(--ac2)}.sc-val.g{color:var(--ok)}.sc-val.w{color:var(--warn)}
+.sc-unit{font-size:10px;color:var(--tm);margin-top:2px;}
+.chart-box{
+  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);
+  padding:14px;margin:0 0 10px;
+}
+.chart-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.chart-title{font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;}
+.chart-sub{font-size:10px;color:var(--tm);}
+.bars{display:flex;align-items:flex-end;gap:4px;height:88px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;}
+.bar{
+  width:100%;border-radius:4px 4px 0 0;min-height:4px;
+  background:linear-gradient(180deg,var(--ac),rgba(99,102,241,.25));
+  transition:height .5s cubic-bezier(.34,1.56,.64,1);
+}
+.bar.hi{background:linear-gradient(180deg,var(--err),rgba(239,68,68,.25));}
+.bar.lo{background:linear-gradient(180deg,var(--ok),rgba(16,185,129,.25));}
+.bar:hover{filter:brightness(1.3);}
+.bar-lbl{font-family:var(--mono);font-size:8px;color:var(--tm);margin-top:4px;white-space:nowrap;}
+.rlist{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.rcard{
+  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);
+  padding:13px 14px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden;
+}
+.rcard::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;
+  background:var(--tm);transition:background .2s;
+}
+.rcard.full::before{background:var(--ok);}
+.rcard:active{background:var(--s2);}
+.rt{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;}
+.rdate{font-size:13px;color:var(--td);font-weight:500;}
+.rveh{font-size:10px;color:var(--tm);margin-left:5px;}
+.ramount{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--warn);}
+.ramount-lbl{font-size:9px;color:var(--tm);text-align:right;}
+.rmeta{display:flex;gap:10px;flex-wrap:wrap;}
+.rmeta-i{font-size:11px;color:var(--tm);display:flex;align-items:center;gap:3px;}
+.rmeta-i strong{font-family:var(--mono);color:var(--t);font-weight:500;}
+.badge{font-size:9px;padding:2px 7px;border-radius:99px;font-weight:600;}
+.b-full{background:rgba(16,185,129,.15);color:var(--ok);}
+.b-part{background:rgba(85,85,112,.25);color:var(--tm);}
+.b-cons{background:rgba(99,102,241,.15);color:var(--ac);}
+.fsec{margin:8px 0;}
+.sec-hd{
+  font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:1px;
+  margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--bd);
+}
+.fgrp{margin-bottom:13px;}
+.flabel{font-size:12px;color:var(--td);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;}
+.finput{
+  width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--t);
+  font-size:16px;
+  padding:13px 14px;border-radius:var(--r);outline:none;transition:border-color .2s;
+}
+.finput:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acg);}
+.finput::placeholder{color:var(--tm);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fcalc{font-family:var(--mono);font-size:12px;color:var(--ac2);margin-top:4px;}
+.tog-wrap{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:13px 14px;
+}
+.tog-info .tog-main{font-size:14px;}
+.tog-info .tog-sub{font-size:11px;color:var(--tm);margin-top:2px;}
+.tog{
+  width:50px;height:28px;background:var(--s3);border-radius:99px;
+  cursor:pointer;position:relative;transition:background .2s;
+  flex-shrink:0;border:none;outline:none;
+  padding:0;touch-action:manipulation;
+}
+.tog.on{background:var(--ok);}
+.tog::after{
+  content:'';position:absolute;left:4px;top:4px;
+  width:20px;height:20px;background:#fff;border-radius:50%;
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1);
+}
+.tog.on::after{transform:translateX(22px);}
+.ocr-zone{
+  border:2px dashed var(--bd);border-radius:var(--r);padding:20px;
+  text-align:center;cursor:pointer;transition:all .2s;background:var(--s2);
+}
+.ocr-zone:hover,.ocr-zone.drag{border-color:var(--ac);background:rgba(99,102,241,.05);}
+.ocr-zone input{display:none;}
+.ocr-preview{max-width:100%;max-height:150px;border-radius:8px;display:none;}
+.ocr-icon{font-size:26px;margin-bottom:6px;}
+.ocr-text{font-size:13px;color:var(--td);}
+.ocr-sub{font-size:10px;color:var(--tm);margin-top:3px;}
+.btn{
+  padding:15px;font-size:15px;font-weight:600;border-radius:var(--r);
+  cursor:pointer;border:none;font-family:var(--sans);transition:all .18s;
+  width:100%;touch-action:manipulation;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--ac),#818cf8);color:#fff;
+  box-shadow:0 4px 18px rgba(99,102,241,.3);
+}
+.btn-primary:active{transform:scale(.98);}
+.btn-secondary{background:var(--s2);color:var(--t);border:1px solid var(--bd);}
+.btn-secondary:active{background:var(--s3);}
+.btn-danger{
+  background:rgba(239,68,68,.1);color:var(--err);
+  border:1px solid rgba(239,68,68,.2);font-size:13px;padding:11px;margin-top:8px;
+}
+.btn-sm{padding:9px 14px;font-size:12px;width:auto;border-radius:9px;}
+.btn-scan{background:rgba(34,211,238,.1);color:var(--ac2);border:1px solid rgba(34,211,238,.25);}
+.btn-row{display:flex;gap:8px;margin-top:14px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;}
+.pivot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px;}
+.pcard{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;}
+.pcard-title{font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+.pcard-val{font-family:var(--mono);font-size:18px;font-weight:600;}
+.pcard-sub{font-size:10px;color:var(--tm);margin-top:3px;}
+.pcard.full-w{grid-column:1/-1;}
+.month-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+.month-table th{
+  font-size:9px;color:var(--tm);text-transform:uppercase;letter-spacing:.6px;
+  padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd);font-weight:500;
+}
+.month-table th:first-child{text-align:left;}
+.month-table td{
+  padding:9px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.03);
+  font-family:var(--mono);font-size:11px;color:var(--td);
+}
+.month-table td:first-child{text-align:left;color:var(--t);font-family:var(--sans);font-weight:500;}
+.month-table tr:last-child td{border-bottom:none;}
+.month-table tr:hover td{background:rgba(255,255,255,.02);}
+.cons-good{color:var(--ok)!important;}
+.cons-bad{color:var(--err)!important;}
+.cons-ok{color:var(--ac)!important;}
+.rank-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;padding:4px 10px;border-radius:99px;font-weight:600;
+}
+.rank-best{background:rgba(16,185,129,.15);color:var(--ok);}
+.rank-worst{background:rgba(239,68,68,.15);color:var(--err);}
+.mom-up{color:var(--err);}
+.mom-down{color:var(--ok);}
+.mom-flat{color:var(--tm);}
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(10px);z-index:200;display:none;
+  align-items:flex-end;
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--s1);border-radius:var(--rl) var(--rl) 0 0;
+  padding:18px 18px calc(18px + var(--sab));width:100%;
+  max-height:88vh;overflow-y:auto;border-top:1px solid var(--bd);
+  animation:su .28s cubic-bezier(.34,1.56,.64,1);
+  max-width:520px;margin:0 auto;
+}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;background:var(--s3);border-radius:99px;margin:0 auto 14px;}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px;}
+.drow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);}
+.drow:last-child{border-bottom:none;}
+.dkey{font-size:12px;color:var(--tm);}
+.dval{font-family:var(--mono);font-size:13px;font-weight:500;}
+.sitem{
+  background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;
+}
+.sitem-name{font-size:14px;}
+.sitem-sub{font-size:11px;color:var(--tm);margin-top:2px;}
+.sinput{
+  background:var(--s2);border:1px solid var(--bd);color:var(--t);
+  font-size:14px;padding:7px 10px;border-radius:8px;outline:none;width:110px;text-align:right;
+}
+.sinput:focus{border-color:var(--ac);}
+.remind{
+  background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);
+  border-radius:var(--r);padding:11px 14px;margin:8px 0;
+  display:none;align-items:flex-start;gap:10px;
+}
+.remind.show{display:flex;}
+.remind-txt{flex:1;font-size:12px;color:var(--warn);line-height:1.5;}
+.remind-btn{
+  font-size:11px;color:var(--warn);background:rgba(245,158,11,.15);
+  border:none;padding:4px 10px;border-radius:6px;cursor:pointer;flex-shrink:0;font-family:var(--sans);
+}
+.loading{
+  position:fixed;inset:0;background:rgba(13,13,20,.82);
+  backdrop-filter:blur(4px);z-index:400;display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:12px;
+}
+.loading.show{display:flex;}
+.spin{
+  width:34px;height:34px;border:3px solid var(--s3);border-top-color:var(--ac);
+  border-radius:50%;animation:sp .65s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading-txt{font-size:13px;color:var(--tm);}
+.toast{
+  position:fixed;bottom:calc(82px + var(--sab));left:50%;
+  transform:translateX(-50%) translateY(8px);
+  background:var(--s2);border:1px solid var(--bd);color:var(--t);
+  padding:10px 20px;border-radius:99px;font-size:13px;z-index:500;
+  opacity:0;transition:all .28s;white-space:nowrap;pointer-events:none;max-width:90vw;
+  text-overflow:ellipsis;overflow:hidden;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:rgba(16,185,129,.4);color:var(--ok);}
+.toast.err{border-color:rgba(239,68,68,.4);color:var(--err);}
+.empty{text-align:center;padding:48px 20px;color:var(--tm);}
+.empty-icon{font-size:38px;margin-bottom:10px;opacity:.45;}
+.empty-txt{font-size:14px;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:99px;}
+body {
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+.container {
+  padding: 15px;
+  max-width: 100%;
+}
+.toggle {
+  width: 52px;
+  height: 28px;
+  background: var(--s3);
+  border-radius: 14px;
+  position: relative;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  border: 1px solid var(--bd);
+}
+.toggle.active {
+  background: var(--ac);
+  box-shadow: 0 0 15px var(--acg);
+}
+.toggle::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: 0.3s;
+}
+.toggle.active::after {
+  left: 26px;
+}
+.record-item {
+  padding: 12px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">⛽</div>
+      <div>
+        <div class="logo-name">油耗记录</div>
+        <div class="logo-sub">Fuel Tracker v1.3</div>
+      </div>
+    </div>
+    <select class="v-select" id="vFilter" onchange="switchVehicle(this.value)">
+      <option value="all">全部车辆</option>
+    </select>
+  </div>
+
+  <div style="padding:0 16px">
+    <div class="remind" id="remindBanner">
+      <span style="font-size:18px">🔧</span>
+      <span class="remind-txt" id="remindTxt"></span>
+      <button class="remind-btn" onclick="dismissRemind()">已保养</button>
+    </div>
+  </div>
+
+  <div class="page active" id="page-home">
+    <div class="grid2">
+      <div class="scard"><div class="sc-label">平均油耗</div><div class="sc-val a" id="sv-avg">--</div><div class="sc-unit">L / 100km</div></div>
+      <div class="scard"><div class="sc-label">总行驶</div><div class="sc-val c" id="sv-dist">--</div><div class="sc-unit">km</div></div>
+      <div class="scard"><div class="sc-label">总花费</div><div class="sc-val w" id="sv-amt">--</div><div class="sc-unit">元</div></div>
+      <div class="scard"><div class="sc-label">累计加油</div><div class="sc-val g" id="sv-fuel">--</div><div class="sc-unit">升 / <span id="sv-cnt">0</span> 次</div></div>
+    </div>
+    <div class="chart-box" id="homeChart" style="display:none">
+      <div class="chart-hd"><span class="chart-title">油耗趋势</span><span class="chart-sub" id="homeChartSub"></span></div>
+      <div class="bars" id="homeBars"></div>
+    </div>
+    <div class="empty" id="homeEmpty" style="display:none">
+      <div class="empty-icon">📭</div>
+      <div class="empty-txt">暂无数据，去记录第一次加油吧！</div>
+    </div>
+  </div>
+
+  <div class="page" id="page-add">
+    <div class="fsec">
+      <div class="sec-hd">📷 拍照识别小票（可选）</div>
+      <div class="ocr-zone" id="ocrZone" onclick="document.getElementById('ocrIn').click()">
+        <input type="file" id="ocrIn" accept="image/*" capture="environment" onchange="onOcrFile(this)">
+        <img class="ocr-preview" id="ocrPrev">
+        <div id="ocrPh">
+          <div class="ocr-icon">📸</div>
+          <div class="ocr-text">点击拍照 / 选择图片</div>
+          <div class="ocr-sub">需配置 Gemini API Key 方可自动识别</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-scan btn-sm" id="btnOcr" onclick="doOcr()" disabled>🔍 识别小票</button>
+        <button class="btn btn-secondary btn-sm" id="btnClrOcr" style="display:none" onclick="clearOcr()">✕ 清除</button>
+      </div>
+    </div>
+
+    <div class="fsec">
+      <div class="sec-hd">✏️ 填写加油信息</div>
+      <div class="fgrp">
+        <div class="flabel">加油日期</div>
+        <input type="date" class="finput" id="f-date">
+      </div>
+      <div class="fgrp">
+        <div class="flabel">车辆</div>
+        <select class="finput" id="f-veh"></select>
+      </div>
+      <div class="fgrp">
+        <div class="flabel">当前总里程 (km)</div>
+        <input type="number" class="finput" id="f-mile" placeholder="如：52600" inputmode="decimal">
+      </div>
+      <div class="frow">
+        <div class="fgrp">
+          <div class="flabel">金额 (元)</div>
+          <input type="number" class="finput" id="f-amt" placeholder="350" inputmode="decimal" oninput="calcQty()">
+        </div>
+        <div class="fgrp">
+          <div class="flabel">单价 (元/L)</div>
+          <input type="number" class="finput" id="f-price" placeholder="8.25" inputmode="decimal" oninput="calcQty()">
+        </div>
+      </div>
+      <div class="fcalc" id="qtyCalc" style="margin-bottom:12px;display:none">≈ 本次加油 <strong id="calcL">--</strong> 升</div>
+      <div class="fgrp">
+        <div class="tog-wrap" onclick="clickToggle()">
+          <div class="tog-info">
+            <div class="tog-main">是否加满</div>
+            <div class="tog-sub">加满才能精准计算百公里油耗</div>
+          </div>
+          <div class="tog on" id="fullTog" aria-label="加满开关"></div>
+        </div>
+      </div>
+      <div class="fgrp">
+        <div class="flabel">备注（可选）</div>
+        <input type="text" class="finput" id="f-note" placeholder="如：95号 / 高速加油站">
+      </div>
+      <button class="btn btn-primary" id="btnSave" onclick="submitRecord()">💾 保存记录</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-hist">
+    <div class="rlist" id="rlist">
+      <div class="empty" id="histEmpty"><div class="empty-icon">📋</div><div class="empty-txt">暂无记录</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-pivot">
+    <div id="pivotContent">
+      <div class="empty"><div class="empty-icon">📊</div><div class="empty-txt">加载中...</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-set">
+    <div class="fsec">
+      <div class="sec-hd">🚗 车辆管理</div>
+      <div class="sitem">
+        <div><div class="sitem-name">添加车辆</div><div class="sitem-sub">输入名称后按回车</div></div>
+        <input class="sinput" id="newVeh" placeholder="如：摩托车" onkeydown="if(event.key==='Enter')addVehicle()">
+      </div>
+      <div id="vehTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+    </div>
+    <div class="fsec" style="margin-top:18px">
+      <div class="sec-hd">🔧 维护提醒</div>
+      <div class="sitem">
+        <div><div class="sitem-name">提醒间隔 (km)</div><div class="sitem-sub">行驶多少公里后提醒保养</div></div>
+        <input type="number" class="sinput" id="rIntv" value="5000" onchange="saveIntv()">
+      </div>
+    </div>
+    <div class="fsec" style="margin-top:18px">
+      <div class="sec-hd">ℹ️ 关于</div>
+      <div class="sitem"><span class="sitem-name">版本</span><span style="font-family:var(--mono);font-size:12px;color:var(--tm)">v1.3.0</span></div>
+      <div class="sitem"><span class="sitem-name">数据存储</span><span style="font-size:12px;color:var(--ok)">✓ PostgreSQL 数据库</span></div>
+      <div class="sitem"><span class="sitem-name">OCR 状态</span><span id="ocrStatus" style="font-size:12px;color:var(--tm)">未配置</span></div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="nav">
+  <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
+    <span class="nav-icon">📊</span><span class="nav-label">概览</span>
+  </button>
+  <button class="nav-item" id="nav-add" onclick="switchTab('add')">
+    <span class="nav-icon">➕</span><span class="nav-label">记录</span>
+  </button>
+  <button class="nav-item" id="nav-hist" onclick="switchTab('hist')">
+    <span class="nav-icon">📋</span><span class="nav-label">历史</span>
+  </button>
+  <button class="nav-item" id="nav-pivot" onclick="switchTab('pivot')">
+    <span class="nav-icon">📈</span><span class="nav-label">分析</span>
+  </button>
+  <button class="nav-item" id="nav-set" onclick="switchTab('set')">
+    <span class="nav-icon">⚙️</span><span class="nav-label">设置</span>
+  </button>
+</nav>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">加油详情</div>
+    <div id="mDetail"></div>
+    <div id="mEdit" style="display:none"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btnEdit" onclick="toggleEdit()" style="flex:1">✏️ 编辑</button>
+      <button class="btn btn-secondary" id="btnSaveEdit" onclick="saveEdit()" style="flex:1;display:none">✅ 保存</button>
+      <button class="btn btn-danger" onclick="delRecord()" style="flex:1">🗑 删除</button>
+    </div>
+    <button class="btn btn-secondary" style="margin-top:8px" onclick="closeModal()">关闭</button>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spin"></div>
+  <div class="loading-txt" id="loadingTxt">处理中...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const S = {
+  records: [],
+  stats: {},
+  pivot: null,
+  vehicles: ['默认车辆'],
+  curVehicle: 'all',
+  curRecord: null,
+  ocrB64: null,
+  isFull: true,
+  editMode: false,
+  remindVehicle: null
+};
+
+const API_BASE = '/api';
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('f-date').value = todayStr();
+
+  const sv = localStorage.getItem('vehicles');
+  if (sv) S.vehicles = JSON.parse(sv);
+
+  const si = localStorage.getItem('rIntv');
+  if (si) document.getElementById('rIntv').value = si;
+
+  renderVehicleSelects();
+  updateToggleUI();
+  loadData();
+});
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+async function apiCall(url, options = {}) {
+  const response = await fetch(API_BASE + url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error);
+  }
+  return response.json();
+}
+
+async function loadData() {
+  showLoad('加载数据...');
+  try {
+    const d = await apiCall(`/records?vehicle=${encodeURIComponent(S.curVehicle)}`);
+    hideLoad();
+    if (!d.success) { toast(d.error||'加载失败','err'); return; }
+    S.records = d.records||[];
+    S.stats   = d.stats||{};
+    S.pivot   = d.pivot||null;
+    if (d.vehicles?.length) {
+      S.vehicles = [...new Set([...S.vehicles, ...d.vehicles])];
+      localStorage.setItem('vehicles', JSON.stringify(S.vehicles));
+      renderVehicleSelects();
+    }
+    renderHome();
+    renderHist();
+    renderPivot();
+  } catch(e) {
+    hideLoad();
+    toast('连接失败，请检查网络','err');
+    console.error(e);
+  }
+}
+
+function switchTab(name) {
+  ['home','add','hist','pivot','set'].forEach(n => {
+    document.getElementById('page-'+n).classList.toggle('active', n===name);
+    document.getElementById('nav-'+n).classList.toggle('active', n===name);
+  });
+}
+
+function switchVehicle(v) {
+  S.curVehicle = v;
+  loadData();
+}
+
+function clickToggle() {
+  S.isFull = !S.isFull;
+  updateToggleUI();
+}
+function updateToggleUI() {
+  document.getElementById('fullTog').classList.toggle('on', S.isFull);
+}
+
+function renderHome() {
+  const s = S.stats;
+  document.getElementById('sv-avg').textContent  = s.avgConsumption||'--';
+  document.getElementById('sv-dist').textContent = Number(s.totalDistance||0).toLocaleString();
+  document.getElementById('sv-amt').textContent  = Number(s.totalAmount||0).toLocaleString();
+  document.getElementById('sv-fuel').textContent = s.totalFuel||'0';
+  document.getElementById('sv-cnt').textContent  = s.recordCount||0;
+
+  const empty = document.getElementById('homeEmpty');
+  const chart = document.getElementById('homeChart');
+  if (!s.recordCount) { empty.style.display='block'; chart.style.display='none'; return; }
+  empty.style.display='none';
+
+  const trend = s.trend||[];
+  if (trend.length > 0) {
+    chart.style.display='block';
+    document.getElementById('homeChartSub').textContent = `近 ${trend.length} 次满油`;
+    const bars = document.getElementById('homeBars');
+    const vals = trend.map(t=>t.consumption);
+    const max = Math.max(...vals), min = Math.min(...vals);
+    bars.innerHTML = trend.map((t,i) => {
+      const pct = max>min ? (t.consumption-min)/(max-min)*72+12 : 50;
+      const cls = t.consumption===max?'hi': t.consumption===min?'lo':'';
+      return `<div class="bar-col" title="${t.date}&#10;${t.consumption}L/100km">
+        <div class="bar ${cls}" style="height:${pct}%"></div>
+        <div class="bar-lbl">${t.consumption}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderHist() {
+  const list  = document.getElementById('rlist');
+  const empty = document.getElementById('histEmpty');
+  if (!S.records.length) { list.innerHTML=''; list.appendChild(empty); empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = S.records.map(r => `
+    <div class="rcard ${r.isFull?'full':''}" onclick="openDetail('${r.id}')">
+      <div class="rt">
+        <div>
+          <span class="rdate">${r.date}</span><span class="rveh">${r.vehicle}</span>
+          <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+            <span class="badge ${r.isFull?'b-full':'b-part'}">${r.isFull?'✓ 满油':'未满'}</span>
+            ${r.consumption?`<span class="badge b-cons">${r.consumption} L/100km</span>`:''}
+          </div>
+        </div>
+        <div>
+          <div class="ramount">¥${r.amount}</div>
+          <div class="ramount-lbl">加油费</div>
+        </div>
+      </div>
+      <div class="rmeta">
+        <div class="rmeta-i">⊙里程 <strong>${Number(r.mileage).toLocaleString()}km</strong></div>
+        <div class="rmeta-i">⛽<strong>${r.fuelQty}L</strong></div>
+        <div class="rmeta-i">💧<strong>¥${r.price}/L</strong></div>
+        ${r.tripDistance?`<div class="rmeta-i">↗<strong>${r.tripDistance}km</strong></div>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function renderPivot() {
+  const el = document.getElementById('pivotContent');
+  const p = S.pivot;
+  const s = S.stats;
+
+  if (!p || !p.monthList?.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📊</div><div class="empty-txt">暂无足够数据，记录更多后可查看分析</div></div>`;
+    return;
+  }
+
+  const allCons = S.records.filter(r=>r.consumption!==null).map(r=>r.consumption);
+  const avgCons = allCons.length ? allCons.reduce((a,b)=>a+b,0)/allCons.length : null;
+
+  let momHtml = '<span class="mom-flat">— 暂无对比</span>';
+  if (p.momChange !== null) {
+    if (p.momChange > 0)       momHtml = `<span class="mom-up">↑ +${p.momChange} L/100km（较上月偏高）</span>`;
+    else if (p.momChange < 0)  momHtml = `<span class="mom-down">↓ ${p.momChange} L/100km（较上月改善）</span>`;
+    else                       momHtml = `<span class="mom-flat">→ 与上月持平</span>`;
+  }
+
+  const months = p.recentMonths;
+  const maxAmt = Math.max(...months.map(m=>m.amount), 1);
+  const barHtml = months.map(m => {
+    const pct = (m.amount/maxAmt)*80+10;
+    return `<div class="bar-col" title="${m.month}&#10;¥${m.amount}">
+      <div class="bar" style="height:${pct}%"></div>
+      <div class="bar-lbl">${m.month.substring(5)}</div>
+    </div>`;
+  }).join('');
+
+  const tableRows = [...p.monthList].reverse().map(m => {
+    const cc = avgCons === null ? '' : (m.avgConsumption===null ? '' : m.avgConsumption < avgCons*0.97 ? 'cons-good' : m.avgConsumption > avgCons*1.05 ? 'cons-bad' : 'cons-ok');
+    return `<tr>
+      <td>${m.month}</td>
+      <td>¥${m.amount}</td>
+      <td>${m.fuelQty}L</td>
+      <td>${m.count}次</td>
+      <td class="${cc}">${m.avgConsumption!==null ? m.avgConsumption+'L' : '--'}</td>
+    </tr>`;
+  }).join('');
+
+  const pt = p.priceTrend;
+  let priceChartHtml = '';
+  if (pt?.length > 1) {
+    const maxP = Math.max(...pt.map(x=>x.price)), minP = Math.min(...pt.map(x=>x.price));
+    priceChartHtml = `<div class="chart-box" style="margin:0 0 10px">
+      <div class="chart-hd"><span class="chart-title">油价走势</span><span class="chart-sub">近 ${pt.length} 次</span></div>
+      <div class="bars">${pt.map(x=>{
+        const pct = maxP>minP ? (x.price-minP)/(maxP-minP)*72+12 : 50;
+        return `<div class="bar-col" title="${x.date} ¥${x.price}/L">
+          <div class="bar" style="height:${pct}%;background:linear-gradient(180deg,var(--ac2),rgba(34,211,238,.2))"></div>
+          <div class="bar-lbl">${x.price}</div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="pivot-grid" style="margin-top:4px">
+      <div class="pcard">
+        <div class="pcard-title">本月花费</div>
+        <div class="pcard-val" style="color:var(--warn)">¥${months[months.length-1]?.amount??'--'}</div>
+        <div class="pcard-sub">${months[months.length-1]?.month??''}</div>
+      </div>
+      <div class="pcard">
+        <div class="pcard-title">本月加油</div>
+        <div class="pcard-val" style="color:var(--ac2)">${months[months.length-1]?.fuelQty??'--'} L</div>
+        <div class="pcard-sub">${months[months.length-1]?.count??0} 次</div>
+      </div>
+    </div>
+
+    <div class="pcard" style="margin:0 0 10px">
+      <div class="pcard-title">油耗环比（与上月对比）</div>
+      <div style="font-size:14px;margin-top:6px">${momHtml}</div>
+    </div>
+
+    ${p.best||p.worst ? `<div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      ${p.best  ? `<span class="rank-badge rank-best">🏆 最省 ${p.best.consumption}L — ${p.best.date}</span>` : ''}
+      ${p.worst ? `<span class="rank-badge rank-worst">📈 最耗 ${p.worst.consumption}L — ${p.worst.date}</span>` : ''}
+    </div>` : ''}
+
+    <div class="chart-box" style="margin:0 0 10px">
+      <div class="chart-hd"><span class="chart-title">月度花费</span><span class="chart-sub">近 ${months.length} 个月</span></div>
+      <div class="bars">${barHtml}</div>
+    </div>
+
+    ${priceChartHtml}
+
+    <div class="chart-box" style="margin:0 0 10px">
+      <div class="chart-hd"><span class="chart-title">月度明细</span></div>
+      <div style="overflow-x:auto">
+        <table class="month-table">
+          <thead><tr><th>月份</th><th>花费</th><th>加油量</th><th>次数</th><th>平均油耗</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--tm)">
+        🟢 低于均值 &nbsp; 🔴 高于均值 5%+ &nbsp; 🟣 接近均值
+      </div>
+    </div>`;
+}
+
+function renderVehicleSelects() {
+  const opts = S.vehicles.map(v=>`<option value="${v}">${v}</option>`).join('');
+  const fv = document.getElementById('vFilter');
+  const cur = fv.value;
+  fv.innerHTML = '<option value="all">全部车辆</option>'+opts;
+  fv.value = cur || 'all';
+  document.getElementById('f-veh').innerHTML = opts;
+
+  document.getElementById('vehTags').innerHTML = S.vehicles.map(v=>`
+    <span style="background:var(--s2);border:1px solid var(--bd);padding:5px 10px;border-radius:7px;font-size:12px;display:inline-flex;align-items:center;gap:6px">
+      ${v}${v!=='默认车辆'?`<span onclick="removeVeh('${v}')" style="cursor:pointer;color:var(--tm);font-size:14px">×</span>`:''}
+    </span>`).join('');
+}
+
+function addVehicle() {
+  const n = document.getElementById('newVeh').value.trim();
+  if (!n||S.vehicles.includes(n)) return;
+  S.vehicles.push(n);
+  localStorage.setItem('vehicles', JSON.stringify(S.vehicles));
+  renderVehicleSelects();
+  document.getElementById('newVeh').value='';
+  toast('已添加：'+n,'ok');
+}
+
+function removeVeh(n) {
+  S.vehicles = S.vehicles.filter(v=>v!==n);
+  localStorage.setItem('vehicles', JSON.stringify(S.vehicles));
+  renderVehicleSelects();
+}
+
+function calcQty() {
+  const a = parseFloat(document.getElementById('f-amt').value);
+  const p = parseFloat(document.getElementById('f-price').value);
+  const el = document.getElementById('qtyCalc');
+  if (a>0 && p>0) { el.style.display='block'; document.getElementById('calcL').textContent=(a/p).toFixed(2); }
+  else el.style.display='none';
+}
+
+async function submitRecord() {
+  const date  = document.getElementById('f-date').value;
+  const mile  = document.getElementById('f-mile').value;
+  const amt   = document.getElementById('f-amt').value;
+  const price = document.getElementById('f-price').value;
+  const veh   = document.getElementById('f-veh').value;
+  const note  = document.getElementById('f-note').value;
+
+  if (!date||!mile||!amt||!price) { toast('请填写日期、里程、金额和单价','err'); return; }
+  if (parseFloat(price)<=0||parseFloat(mile)<=0) { toast('请输入有效数值','err'); return; }
+
+  const btn = document.getElementById('btnSave');
+  btn.disabled = true;
+
+  const isFullStr = S.isFull ? 'true' : 'false';
+
+  try {
+    let imageUrl = '';
+    
+    if (S.ocrB64) {
+      showLoad('上传图片...');
+      const formData = new FormData();
+      const blob = await fetch(S.ocrB64).then(r => r.blob());
+      formData.append('file', blob, 'receipt.jpg');
+      const uploadRes = await fetch(API_BASE + '/upload', { method: 'POST', body: formData });
+      const uploadData = await uploadRes.json();
+      if (uploadData.success) imageUrl = uploadData.url;
+    }
+
+    showLoad('保存中...');
+    const r = await apiCall('/records', {
+      method: 'POST',
+      body: JSON.stringify({ date, mileage:mile, amount:amt, price, vehicle:veh, note, isFull:isFullStr, imageUrl })
+    });
+
+    btn.disabled = false; hideLoad();
+    if (r.success) {
+      const savedFull = r.isFull ? '✓ 满油' : '未满';
+      toast(`已保存 ${r.fuelQty}L，${savedFull}${r.consumption?' | 油耗 '+r.consumption+'L/100km':''}`, 'ok');
+      resetForm();
+      loadData();
+      switchTab('home');
+      if (r.reminder?.length) {
+        setTimeout(()=>{
+          document.getElementById('remindTxt').textContent = r.reminder[0].message;
+          document.getElementById('remindBanner').classList.add('show');
+          S.remindVehicle = veh;
+        }, 800);
+      }
+    } else { toast('保存失败: '+(r.error||''),'err'); }
+  } catch(e) {
+    btn.disabled = false; hideLoad();
+    toast('提交失败','err');
+    console.error(e);
+  }
+}
+
+function resetForm() {
+  document.getElementById('f-date').value = todayStr();
+  document.getElementById('f-mile').value = '';
+  document.getElementById('f-amt').value  = '';
+  document.getElementById('f-price').value = '';
+  document.getElementById('f-note').value  = '';
+  document.getElementById('qtyCalc').style.display = 'none';
+  S.isFull = true;
+  updateToggleUI();
+  clearOcr();
+  hideLoad();
+}
+
+function onOcrFile(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1200;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h*MAX/w); w = MAX; }
+        else       { w = Math.round(w*MAX/h); h = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      S.ocrB64 = canvas.toDataURL('image/jpeg', 0.82);
+      showOcrPreview(S.ocrB64);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showOcrPreview(b64) {
+  document.getElementById('ocrPrev').src = b64;
+  document.getElementById('ocrPrev').style.display = 'block';
+  document.getElementById('ocrPh').style.display = 'none';
+  document.getElementById('btnOcr').disabled = false;
+  document.getElementById('btnClrOcr').style.display = 'inline-block';
+}
+
+function clearOcr() {
+  S.ocrB64 = null;
+  document.getElementById('ocrIn').value = '';
+  document.getElementById('ocrPrev').style.display = 'none';
+  document.getElementById('ocrPrev').src = '';
+  document.getElementById('ocrPh').style.display = 'block';
+  document.getElementById('btnOcr').disabled = true;
+  document.getElementById('btnClrOcr').style.display = 'none';
+}
+
+async function doOcr() {
+  if (!S.ocrB64) return;
+  showLoad('AI 识别中...');
+  try {
+    const r = await apiCall('/ocr', {
+      method: 'POST',
+      body: JSON.stringify({ image: S.ocrB64 })
+    });
+    hideLoad();
+    if (r.success && r.data) {
+      const d = r.data;
+      if (d.amount)  document.getElementById('f-amt').value   = d.amount;
+      if (d.price)   document.getElementById('f-price').value = d.price;
+      if (d.date)    document.getElementById('f-date').value  = d.date;
+      calcQty();
+      toast('识别成功，请核对数据','ok');
+    } else {
+      const errMap = {
+        'OCR_NO_KEY':         '未配置 Gemini API Key，请检查后端配置',
+        'OCR_IMAGE_TOO_LARGE':'图片过大，请拍摄更近的小票',
+        'OCR_EMPTY':          'AI 未返回识别结果，请重试',
+        'OCR_PARSE_FAILED':   'AI 返回格式异常，请手动填写',
+      };
+      const code = r.error||'';
+      const msg  = errMap[code] || ('识别失败: '+(r.detail||code||'未知错误'));
+      toast(msg, 'err');
+    }
+  } catch(e) {
+    hideLoad();
+    toast('OCR 服务异常','err');
+    console.error(e);
+  }
+}
+
+function openDetail(id) {
+  const r = S.records.find(x=>x.id===id);
+  if (!r) return;
+  S.curRecord = r;
+  S.editMode = false;
+  showDetailView(r);
+  document.getElementById('overlay').classList.add('open');
+}
+
+function showDetailView(r) {
+  document.getElementById('mDetail').style.display = 'block';
+  document.getElementById('mEdit').style.display   = 'none';
+  document.getElementById('btnEdit').style.display = 'inline-block';
+  document.getElementById('btnSaveEdit').style.display = 'none';
+  document.getElementById('mDetail').innerHTML = `
+    <div class="drow"><span class="dkey">日期</span><span class="dval">${r.date}</span></div>
+    <div class="drow"><span class="dkey">车辆</span><span class="dval">${r.vehicle}</span></div>
+    <div class="drow"><span class="dkey">里程</span><span class="dval">${Number(r.mileage).toLocaleString()} km</span></div>
+    <div class="drow"><span class="dkey">加油金额</span><span class="dval" style="color:var(--warn)">¥ ${r.amount}</span></div>
+    <div class="drow"><span class="dkey">油品单价</span><span class="dval">¥ ${r.price} / L</span></div>
+    <div class="drow"><span class="dkey">加油量</span><span class="dval">${r.fuelQty} L</span></div>
+    <div class="drow"><span class="dkey">是否满油</span><span class="dval">${r.isFull?'✅ 是':'❌ 否'}</span></div>
+    ${r.consumption?`<div class="drow"><span class="dkey">本次油耗</span><span class="dval" style="color:var(--ac)">${r.consumption} L/100km</span></div>`:''}
+    ${r.tripDistance?`<div class="drow"><span class="dkey">行驶里程</span><span class="dval">${r.tripDistance} km</span></div>`:''}
+    ${r.costPerKm?`<div class="drow"><span class="dkey">每公里成本</span><span class="dval">¥ ${r.costPerKm}</span></div>`:''}
+    ${r.note?`<div class="drow"><span class="dkey">备注</span><span class="dval">${r.note}</span></div>`:''}
+    ${r.imageUrl?`<div style="margin-top:10px"><a href="${r.imageUrl}" target="_blank" style="color:var(--ac);font-size:13px">📎 查看小票图片</a></div>`:''}
+  `;
+}
+
+function toggleEdit() {
+  const r = S.curRecord;
+  S.editMode = !S.editMode;
+  document.getElementById('mDetail').style.display  = S.editMode?'none':'block';
+  document.getElementById('mEdit').style.display    = S.editMode?'block':'none';
+  document.getElementById('btnEdit').style.display  = S.editMode?'none':'inline-block';
+  document.getElementById('btnSaveEdit').style.display = S.editMode?'inline-block':'none';
+  if (S.editMode) {
+    const vopts = S.vehicles.map(v=>`<option ${v===r.vehicle?'selected':''}>${v}</option>`).join('');
+    document.getElementById('mEdit').innerHTML = `
+      <div class="fgrp"><div class="flabel">日期</div><input type="date" class="finput" id="e-date" value="${r.date}" style="font-size:14px;padding:11px 12px"></div>
+      <div class="fgrp"><div class="flabel">车辆</div><select class="finput" id="e-veh" style="font-size:14px;padding:11px 12px">${vopts}</select></div>
+      <div class="fgrp"><div class="flabel">里程 (km)</div><input type="number" class="finput" id="e-mile" value="${r.mileage}" inputmode="decimal" style="font-size:14px;padding:11px 12px"></div>
+      <div class="frow">
+        <div class="fgrp"><div class="flabel">金额 (元)</div><input type="number" class="finput" id="e-amt" value="${r.amount}" inputmode="decimal" style="font-size:14px;padding:11px 12px"></div>
+        <div class="fgrp"><div class="flabel">单价</div><input type="number" class="finput" id="e-price" value="${r.price}" inputmode="decimal" style="font-size:14px;padding:11px 12px"></div>
+      </div>
+      <div class="fgrp"><div class="flabel">备注</div><input type="text" class="finput" id="e-note" value="${r.note||''}" style="font-size:14px;padding:11px 12px"></div>
+      <div class="fgrp">
+        <div class="tog-wrap" onclick="document.getElementById('eTog').classList.toggle('on')">
+          <div class="tog-info"><div class="tog-main">是否加满</div></div>
+          <div class="tog ${r.isFull?'on':''}" id="eTog"></div>
+        </div>
+      </div>`;
+  }
+}
+
+async function saveEdit() {
+  const isFull = document.getElementById('eTog').classList.contains('on') ? 'true' : 'false';
+  showLoad('保存中...');
+  try {
+    const r = await apiCall(`/records/${S.curRecord.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        date:   document.getElementById('e-date').value,
+        vehicle:document.getElementById('e-veh').value,
+        mileage:document.getElementById('e-mile').value,
+        amount: document.getElementById('e-amt').value,
+        price:  document.getElementById('e-price').value,
+        note:   document.getElementById('e-note').value,
+        isFull
+      })
+    });
+    hideLoad();
+    if(r.success){toast('修改成功','ok');closeModal();loadData();}
+    else toast('修改失败: '+(r.error||''),'err');
+  } catch(e) {
+    hideLoad();
+    toast('修改失败','err');
+    console.error(e);
+  }
+}
+
+async function delRecord() {
+  if (!S.curRecord||!confirm('确认删除？')) return;
+  showLoad('删除中...');
+  try {
+    const r = await apiCall(`/records/${S.curRecord.id}`, { method: 'DELETE' });
+    hideLoad();
+    if(r.success){toast('已删除','ok');closeModal();loadData();}
+    else toast('删除失败','err');
+  } catch(e) {
+    hideLoad();
+    toast('删除失败','err');
+    console.error(e);
+  }
+}
+
+function closeModal(e) {
+  if (e && e.target!==document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('open');
+  S.curRecord = null;
+}
+
+async function dismissRemind() {
+  document.getElementById('remindBanner').classList.remove('show');
+  if (S.remindVehicle) {
+    try {
+      await apiCall('/maintenance/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ vehicle: S.remindVehicle })
+      });
+      toast('保养里程已记录','ok');
+    } catch(e) {
+      console.error(e);
+    }
+  }
+}
+
+function saveIntv() {
+  const v = parseInt(document.getElementById('rIntv').value);
+  if (v>0) {
+    localStorage.setItem('rIntv', v);
+    toast('已保存','ok');
+  }
+}
+
+function updateOcrStatus() {
+  document.getElementById('ocrStatus').textContent = '后端已配置';
+  document.getElementById('ocrStatus').style.color = 'var(--ok)';
+}
+
+function showLoad(t) {
+  document.getElementById('loadingTxt').textContent = t||'处理中...';
+  document.getElementById('loading').classList.add('show');
+}
+function hideLoad() { document.getElementById('loading').classList.remove('show'); }
+
+let _tt;
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type||''}`;
+  clearTimeout(_tt);
+  _tt = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+
+updateOcrStatus();
+</script>
+</body>
+</html>
